@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rapor-pwa-v9';
+const CACHE_NAME = 'rapor-pwa-v10';
 const urlsToCache = [
   './',
   './index.html',
