@@ -3034,7 +3034,33 @@ function importAbsensiExcel() {
     reader.readAsBinaryString(file);
 }
 
-function bukaTab(idTab, btn) {
+// Cetak Rapor hanya bisa dibuka bila Administrator E-REKAP membukanya (Export & Laporan → Buka / Tutup Cetak Rapor)
+async function cekIzinCetak(lanjut) {
+    let sb, sesi;
+    try { sb = erKlien(); sesi = (await sb.auth.getSession()).data.session; }
+    catch (e) { alert('Tidak bisa memeriksa izin cetak: ' + e.message); return false; }
+    if (!sesi) {
+        alert('Masuk E-REKAP terlebih dahulu untuk membuka Cetak Rapor.');
+        bukaLoginErekap(lanjut);
+        return false;
+    }
+    const [a, p] = await Promise.all([
+        sb.from('akun').select('role').eq('user_id', sesi.user.id).maybeSingle(),
+        sb.from('pengaturan').select('data').eq('id', 1).maybeSingle()
+    ]);
+    if (a.data && a.data.role === 'admin') return true;   // Administrator selalu boleh
+    if (p.error) { alert('Gagal memeriksa izin cetak: ' + p.error.message); return false; }
+    const c = (p.data && p.data.data && p.data.data.cetakRapor) || {};
+    if (c.semester !== false) return true;
+    alert('Cetak Rapor Semester sedang ditutup oleh Administrator.' + (c.pesan ? '\n\n' + c.pesan : '\nSilakan hubungi admin bila ada keperluan.'));
+    return false;
+}
+
+function bukaTab(idTab, btn, sudahDicek) {
+    if (idTab === 'tab-cetak' && !sudahDicek) {
+        cekIzinCetak(() => bukaTab(idTab, btn)).then(ok => { if (ok) bukaTab(idTab, btn, true); });
+        return;
+    }
     document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
     document.querySelectorAll('nav button').forEach(b => b.classList.remove('active-btn'));
     document.getElementById(idTab).style.display = 'block';
@@ -3488,6 +3514,7 @@ function initApp() {
     applyLoginState();
 
     let lastTab = localStorage.getItem('activeTab_v17');
+    if (lastTab === 'tab-cetak') lastTab = 'tab-dashboard';   // Cetak Rapor perlu cek izin dulu
     if (isLoggedIn && lastTab) {
         let btnId = lastTab.replace('tab-','btn-');
         let btnEl = document.getElementById(btnId);
