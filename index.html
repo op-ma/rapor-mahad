@@ -598,6 +598,7 @@
     </div>
 
     <nav class="no-print">
+        <button id="btn-kembali-erekap" style="display:none; background:var(--clr-primary-light); color:var(--clr-primary-dark);" onclick="kembaliKeErekap()">⬅️ Kembali ke E-REKAP</button>
         <button id="btn-dashboard" onclick="bukaTab('tab-dashboard', this)" class="active-btn">Dashboard</button>
         <button id="btn-identitas" class="auth-req" onclick="bukaTab('tab-identitas', this)">Identitas & Kelas</button>
         <button id="btn-mapel" class="auth-req" onclick="bukaTab('tab-mapel', this)">Mata Pelajaran</button>
@@ -1469,6 +1470,18 @@ function tampilInfoKelas() {
 
 // Kelas yang dikirim dari menu "Cetak Rapor" di E-REKAP (…?kelas=12A). Dipakai sekali saja.
 let kelasDariErekap = null;
+// Dibuka dari menu E-REKAP (pindah halaman di tab yang sama): tampilkan tombol kembali
+const dariErekap = new URLSearchParams(location.search).get('dari') === 'erekap';
+function kembaliKeErekap() {
+    if (history.length > 1) history.back();
+    else alert('Silakan buka kembali E-REKAP dari bookmark/alamatnya.');
+}
+function tampilTombolKembali() {
+    const b = document.getElementById('btn-kembali-erekap');
+    if (b && dariErekap) b.style.display = '';
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tampilTombolKembali); else tampilTombolKembali();
+
 function bacaParamKelas() {
     return new Promise(selesai => {
         try {
